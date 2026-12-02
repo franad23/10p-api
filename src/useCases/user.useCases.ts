@@ -1,6 +1,6 @@
 import { USER_ROLE, User } from "../models/user.model";
 import { userServices } from "../services/user.service";
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 import { isValidObjectId } from "mongoose";
