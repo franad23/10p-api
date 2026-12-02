@@ -1,12 +1,28 @@
-import { setVapidDetails, sendNotification } from "web-push";
 import { PushSubscriptionModel } from "../models/pushSubscription.model";
 
 const vapidPublicKey = process.env.VAPID_PUBLIC_KEY;
 const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY;
 const vapidSubject = process.env.VAPID_SUBJECT ?? "mailto:admin@example.com";
 
-if (vapidPublicKey && vapidPrivateKey) {
-  setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
+// web-push es ESM-only. tsc baja cualquier `import()` a require() en salida CommonJS,
+// así que se fuerza un import dinámico real con Function para evitar esa transpilación.
+const dynamicImport = new Function(
+  "specifier",
+  "return import(specifier)",
+) as (specifier: string) => Promise<typeof import("web-push")>;
+
+let webPushPromise: Promise<typeof import("web-push")> | null = null;
+
+async function getWebPush() {
+  if (!webPushPromise) {
+    webPushPromise = dynamicImport("web-push").then((webPush) => {
+      if (vapidPublicKey && vapidPrivateKey) {
+        webPush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
+      }
+      return webPush;
+    });
+  }
+  return webPushPromise;
 }
 
 const pushServices = {
@@ -35,10 +51,11 @@ const pushServices = {
     const subscriptions = await PushSubscriptionModel.find();
     console.log(`[push] enviando a ${subscriptions.length} suscripción(es)`);
 
+    const webPush = await getWebPush();
     await Promise.all(
       subscriptions.map(async (subscription) => {
         try {
-          await sendNotification(
+          await webPush.sendNotification(
             {
               endpoint: subscription.endpoint,
               keys: subscription.keys,
@@ -63,10 +80,11 @@ const pushServices = {
   ) => {
     const subscriptions = await PushSubscriptionModel.find({ user_id: userId });
 
+    const webPush = await getWebPush();
     await Promise.all(
       subscriptions.map(async (subscription) => {
         try {
-          await sendNotification(
+          await webPush.sendNotification(
             {
               endpoint: subscription.endpoint,
               keys: subscription.keys,
