@@ -11,6 +11,7 @@ import { categoryRouter } from "./routes/category.router";
 import { chatRouter } from "./routes/chat.router";
 import { orderRouter } from "./routes/order.router";
 import { paymentRouter } from "./routes/payment.router";
+import { pushRouter } from "./routes/push.router";
 import { userRouter } from "./routes/user.router";
 
 const app = express();
@@ -73,5 +74,6 @@ app.use("/category", categoryRouter);
 app.use("/chat", chatRouter);
 app.use("/order", orderRouter);
 app.use("/payment", paymentRouter);
+app.use("/push", pushRouter);
 
 export default app;

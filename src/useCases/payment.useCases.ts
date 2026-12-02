@@ -3,6 +3,7 @@ import { USER_ROLE } from "../models/user.model";
 import { mercadoPagoServices } from "../services/mercadopago.service";
 import { orderServices } from "../services/order.service";
 import { productsServices } from "../services/product.service";
+import { pushServices } from "../services/push.service";
 import { isValidObjectId } from "mongoose";
 
 function getOwnerId(userId: unknown) {
@@ -69,7 +70,14 @@ const paymentUseCases = {
       String(order._id),
       String(payment.id),
     );
-    if (paidOrder) await productsServices.decreaseStock(paidOrder.items);
+    if (paidOrder) {
+      await productsServices.decreaseStock(paidOrder.items);
+      await pushServices.notifyUser(getOwnerId(paidOrder.user_id), {
+        title: "¡Pago confirmado!",
+        body: `Tu compra de ${paidOrder.currency} ${paidOrder.total} fue aprobada.`,
+        url: "/orders",
+      });
+    }
     return paidOrder;
   },
   processWebhook: async (paymentId: string) => {
@@ -104,6 +112,11 @@ const paymentUseCases = {
     if (!paidOrder) return { processed: false, status: payment.status };
 
     await productsServices.decreaseStock(paidOrder.items);
+    await pushServices.notifyUser(getOwnerId(paidOrder.user_id), {
+      title: "¡Pago confirmado!",
+      body: `Tu compra de ${paidOrder.currency} ${paidOrder.total} fue aprobada.`,
+      url: "/orders",
+    });
     return { processed: true, status: payment.status };
   },
 };
